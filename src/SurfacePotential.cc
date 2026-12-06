@@ -33,23 +33,33 @@ LongReal SurfacePotential::particleEnergyImplementation(uint64_t timestep,
 
     auto num_facets = static_cast<unsigned int>(param.m_position.size());
     LongReal energy = 0.0;
+    LongReal max_cos_theta = 0.0;
+    LongReal exp_val;
     for (unsigned int i = 0; i < num_facets; i++)
         {
         auto facet_pos = rotate(q_i, param.m_position[i]) + r_i;
-        auto r_sq = fabs(dot(m_plane_normal, facet_pos - m_plane_origin));
+        auto facet_pos_along_surface_normal = dot(m_plane_normal, facet_pos) * m_plane_normal;
+        auto r_sq = dot(facet_pos_along_surface_normal, facet_pos_along_surface_normal);
         if (r_sq > param.m_rcut * param.m_rcut)
             {
             continue;
             }
         auto facet_normal = rotate(q_i, param.m_normal[i]);
-        if (dot(-facet_normal, m_plane_normal) <= 0.0)
+        LongReal surface_dot_plane = dot(-facet_normal, m_plane_normal);
+        if (surface_dot_plane <= param.m_cos_maximum_misalignment)
             {
             continue;
             }
-        LongReal rmd_over_sigma_2 = r_sq / param.m_sigma_2;
-        LongReal exp_val = fast::exp(-LongReal(1.0) / LongReal(2.0) * rmd_over_sigma_2);
-        LongReal f_orientation = fast::sqrt(dot(-facet_normal, m_plane_normal));
-        energy += param.m_epsilon * exp_val * f_orientation;
+        if (surface_dot_plane > max_cos_theta)
+            {
+            max_cos_theta = surface_dot_plane;
+            LongReal r_mag = fast::sqrt(r_sq);
+            // rmd_over_sigma_2 = (r_mag - param.m_r_eq) * (r_mag - param.m_r_eq) / param.m_sigma_2;
+            exp_val = fast::exp(-0.5 * (r_mag - param.m_r_eq) * (r_mag - param.m_r_eq)
+                                / param.m_sigma_2);
+            energy = param.m_epsilon * exp_val * surface_dot_plane
+                     * (1.0 + (surface_dot_plane - 1.0) / (1.0 - param.m_cos_maximum_misalignment));
+            }
         }
     return energy;
     }
@@ -77,6 +87,9 @@ SurfacePotential::ParamType::ParamType(pybind11::dict params)
         }
 
     m_epsilon = v["epsilon"].cast<LongReal>();
+    m_maximum_misalignment = v["misalignment_cutoff"].cast<LongReal>();
+    m_cos_maximum_misalignment = cos(m_maximum_misalignment);
+    m_r_eq = v["r_eq"].cast<LongReal>();
     m_rcut = v["r_cut"].cast<LongReal>();
     m_sigma_2 = v["sigma"].cast<LongReal>() * v["sigma"].cast<LongReal>();
 
@@ -121,11 +134,12 @@ pybind11::dict SurfacePotential::ParamType::asDict()
 
     pybind11::dict pydict;
     pydict["epsilon"] = m_epsilon;
+    pydict["misalignment_cutoff"] = m_maximum_misalignment;
+    pydict["r_eq"] = m_r_eq;
     pydict["r_cut"] = m_rcut;
     pydict["sigma"] = sqrt(m_sigma_2);
     pydict["positions"] = positions;
     pydict["normals"] = normals;
-    pydict["max_extent"] = sqrt(m_max_extent_sq);
     return pydict;
     }
 
