@@ -38,9 +38,9 @@ LongReal SurfacePotential::particleEnergyImplementation(uint64_t timestep,
     for (unsigned int i = 0; i < num_facets; i++)
         {
         auto facet_pos = rotate(q_i, param.m_position[i]) + r_i;
-        auto facet_pos_along_surface_normal = dot(m_plane_normal, facet_pos) * m_plane_normal;
-        auto r_sq = dot(facet_pos_along_surface_normal, facet_pos_along_surface_normal);
-        if (r_sq > param.m_rcut * param.m_rcut)
+        auto facet_to_surface_distance
+            = dot(m_plane_normal, facet_pos) - dot(m_plane_origin, m_plane_normal);
+        if (facet_to_surface_distance > param.m_rcut)
             {
             continue;
             }
@@ -50,14 +50,13 @@ LongReal SurfacePotential::particleEnergyImplementation(uint64_t timestep,
             {
             continue;
             }
+
         if (surface_dot_plane > max_cos_theta)
             {
             max_cos_theta = surface_dot_plane;
-            LongReal r_mag = fast::sqrt(r_sq);
-            // rmd_over_sigma_2 = (r_mag - param.m_r_eq) * (r_mag - param.m_r_eq) / param.m_sigma_2;
-            exp_val = fast::exp(-0.5 * (r_mag - param.m_r_eq) * (r_mag - param.m_r_eq)
-                                / param.m_sigma_2);
-            energy = param.m_epsilon * exp_val * surface_dot_plane
+            exp_val = fast::exp(-0.5 * (facet_to_surface_distance - param.m_r_eq)
+                                * (facet_to_surface_distance - param.m_r_eq) / param.m_sigma_2);
+            energy = param.m_epsilon * (exp_val - param.m_gauss_exp_r_cut) * surface_dot_plane
                      * (1.0 + (surface_dot_plane - 1.0) / (1.0 - param.m_cos_maximum_misalignment));
             }
         }
@@ -92,6 +91,7 @@ SurfacePotential::ParamType::ParamType(pybind11::dict params)
     m_r_eq = v["r_eq"].cast<LongReal>();
     m_rcut = v["r_cut"].cast<LongReal>();
     m_sigma_2 = v["sigma"].cast<LongReal>() * v["sigma"].cast<LongReal>();
+    m_gauss_exp_r_cut = fast::exp(-0.5 * (m_rcut - m_r_eq) * (m_rcut - m_r_eq) / m_sigma_2);
 
     // unpack vector quantities
     pybind11::list positions = v["positions"];

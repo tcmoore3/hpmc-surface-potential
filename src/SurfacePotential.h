@@ -83,6 +83,7 @@ class SurfacePotential : public ExternalPotential
         LongReal m_sigma_2;
         LongReal m_r_eq;
         LongReal m_max_extent_sq; // max dist for interaction b/t particle center and wall
+        LongReal m_gauss_exp_r_cut;
         std::vector<vec3<LongReal>> m_position;
         std::vector<vec3<LongReal>> m_normal;
         };
