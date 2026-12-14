@@ -77,6 +77,11 @@ class SurfacePotential : public ExternalPotential
         pybind11::dict asDict();
 
         LongReal m_epsilon;
+        LongReal m_epsilon_normal;
+        LongReal m_cos_theta_elevation_cutoff;
+        LongReal m_theta_elevation_exponent;
+        LongReal m_epsilon_circular_confinement;
+        LongReal m_circular_confinement_radius;
         LongReal m_maximum_misalignment;
         LongReal m_cos_maximum_misalignment;
         LongReal m_rcut; // maximum distance between facet center and wall for interaction
@@ -84,8 +89,11 @@ class SurfacePotential : public ExternalPotential
         LongReal m_r_eq;
         LongReal m_max_extent_sq; // max dist for interaction b/t particle center and wall
         LongReal m_gauss_exp_r_cut;
+        bool m_include_orientational_factor;
         std::vector<vec3<LongReal>> m_position;
         std::vector<vec3<LongReal>> m_normal;
+        std::vector<LongReal> m_face_areas;
+        LongReal m_max_face_area;
         };
 
     /// Parameters per type.

@@ -35,12 +35,17 @@ class SurfacePotential(hoomd.hpmc.external.External):
             'particle_types',
             hoomd.data.parameterdicts.TypeParameterDict(
                 epsilon=float,
+                epsilon_normal=float,
+                cos_theta_elevation_cutoff=float,
                 r_eq=float,
+                theta_elevation_exponent=float,
                 misalignment_cutoff=float,
                 r_cut=hoomd.data.typeconverter.nonnegative_real,
                 sigma=hoomd.data.typeconverter.positive_real,
                 positions=[(float,) * 3],
                 normals=[(float,) * 3],
+                face_areas=[float],
+                include_orientational_factor=bool,
                 len_keys=1,
             ),
         )
